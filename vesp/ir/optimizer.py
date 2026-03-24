@@ -86,14 +86,14 @@ class Optimizer:
                 elif instr.target.name in variables:
                     del variables[instr.target.name]  # invalidate on reassignment
                 return IRAssign(instr.target, expanded)
-            elif isinstance(instr, IRBinOp):
-                expanded_left = expand(instr.left)
-                expanded_right = expand(instr.right)
-                binop = IRBinOp(target=instr.target, left=expanded_left, op=instr.op, right=expanded_right, coord=instr.coord)
-                result = self._try_fold_constant(binop)
-                if isinstance(result, IRAssign) and isinstance(result.value, IRConst):
-                    variables[result.target.name] = result.value
-                return result
+            if isinstance(instr, IRBinOp):
+                # if target also appears in the operands, don't propagate
+                if (isinstance(instr.left, (IRVar, IRTemp)) and instr.left.name == instr.target.name) or \
+                (isinstance(instr.right, (IRVar, IRTemp)) and instr.right.name == instr.target.name):
+                    # invalidate, do not fold
+                    if instr.target.name in variables:
+                        del variables[instr.target.name]
+                    return instr  # leave as-is
             elif isinstance(instr, IRUnaryOp):
                 expanded = expand(instr.value) 
                 return IRUnaryOp(target=instr.target, op=instr.op, value=expanded, coord=instr.coord)
@@ -105,6 +105,7 @@ class Optimizer:
         program.top_level = opt_top_lvl
 
         for fn in program.functions:
+            variables = {}
             opt_body = []
             for instr in fn.body:
                 opt_body.append(propagration(instr))

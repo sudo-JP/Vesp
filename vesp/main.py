@@ -13,6 +13,8 @@ from .ir.lowering import lower_to_ir
 from .ir.ir import dump_ir
 from .ir.optimizer import Optimizer
 from .ir.codegen import generate_c
+import sys
+import subprocess
 
 
 class _PLYLexerAdapter:
@@ -47,7 +49,7 @@ def _dump_ast(node) -> str:
 
 
 def main() -> None:
-    here = Path(__file__).resolve().parent
+    """here = Path(__file__).resolve().parent
     sample_dir = here / "test" / "sample"
     out_dir = here / "test" / "out"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -107,8 +109,49 @@ def main() -> None:
                 encoding="utf-8",
             )
 
-    print(f"Wrote outputs to: {out_dir}")
+    print(f"Wrote outputs to: {out_dir}")"""
+    optimize = False
+    path_arg = None
 
+    # Simple argument parsing
+    args = sys.argv[1:]
+    while args:
+        arg = args.pop(0)
+        if arg == "-O":
+            optimize = True
+        elif not path_arg:
+            path_arg = arg
+        else:
+            raise SystemExit(f"Unexpected argument: {arg}")
+
+    if not path_arg:
+        raise SystemExit("Usage: python -m vesp.main [-O] <path>")
+
+    path = Path(sys.argv[1])
+    src = path.read_text()
+    lex = VespLexer(); lex.build()
+    p = VespParser(); p.build()
+    ast = p.parser.parse(src, lexer=_PLYLexerAdapter(lex))
+    ir = lower_to_ir(ast)
+    if optimize:
+        ir = Optimizer().optimize(ir)
+    print(ir)
+    c_code = generate_c(ir)
+    out_path = path.with_suffix(".c")
+    out_path.write_text(c_code)
+    exe_path = out_path.with_suffix("")  # remove .c → executable name
+
+    # compile
+    subprocess.run(
+        ["gcc", str(out_path), "-o", str(exe_path)],
+        check=True
+    )
+
+    # run
+    subprocess.run(
+        ['./' + str(exe_path)],
+        check=True
+    )
 
 if __name__ == "__main__":
     main()
