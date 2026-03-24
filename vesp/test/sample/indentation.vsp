@@ -1,0 +1,11 @@
+set x to true
+set y to true
+set z to true
+if x then
+    set a to 7
+    if y then
+        set b to 27
+        if z then
+            set c to 67
+    set d to 4
+set e to 5

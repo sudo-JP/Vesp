@@ -1,0 +1,4 @@
+function take add(a: int, b: int) return int
+    return a + b
+
+display add(3, 4)

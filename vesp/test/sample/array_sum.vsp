@@ -1,0 +1,14 @@
+function take sumArr(a: int[], n: int) return int
+    set total to 0
+    set i to 1
+    while i <= n do
+        set total to total + a[i]
+        set i to i + 1
+    return total
+set n to 4
+set arr[1..n] to new int array
+set arr[1] to 10
+set arr[2] to 20
+set arr[3] to 30
+set arr[4] to 40
+display sumArr(arr, n)

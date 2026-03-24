@@ -1,0 +1,24 @@
+Function isPrime take(num: int) return bool
+    If num <= 1 then
+        Return false
+    Set i to 2
+    While i < num do
+        If num % i is 0 then
+            Return false
+        Set i to i + 1
+    Return true
+Function findPrime take(n: int) return nothing
+    Set index to 1
+    While index < n + 1 do
+        If isPrime(index) is true then
+            Display "Number " + index + " is prime"
+        Else
+            Display "Number " + index + " is not prime"
+        Set index to index + 1
+findPrime(5)
+Comment: Expected output:
+Comment: Number 1 is not prime
+Comment: Number 2 is prime
+Comment: Number 3 is prime
+Comment: Number 4 is not prime
+Comment: Number 5 is prime

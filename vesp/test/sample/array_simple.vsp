@@ -1,0 +1,6 @@
+set n to 5
+set arr[1..n] to new int array
+set arr[1] to 10
+set arr[2] to 20
+set x to arr[1] + arr[2]
+display x

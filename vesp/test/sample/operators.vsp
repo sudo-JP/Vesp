@@ -1,0 +1,14 @@
+set a to 10 + 5
+set b to 20 - 3
+set c to 4 * 2
+set d to 9 / 3
+set e to 10 % 3
+set f to a < b
+set g to a <= b
+set h to a > b
+set i to a >= b
+set j to a is b
+set k to a is not b
+set l to true and false
+set m to true or false
+set n to not true

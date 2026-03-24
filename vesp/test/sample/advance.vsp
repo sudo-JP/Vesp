@@ -1,0 +1,13 @@
+set a to 3.14
+set b to 0
+set c to not false
+if a is 3.14 then
+    display a
+else if a is 420.0 then
+    display b
+else
+    display c
+while b is 0 do set b to 67
+function noargs take() return nothing
+    display "no args"
+noargs()

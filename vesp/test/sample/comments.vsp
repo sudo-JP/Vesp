@@ -1,0 +1,7 @@
+comment: this entire line is ignored
+set x to 1
+Comment: case insensitive comment
+set y to 2 note: inline comment here
+set z to "note: this stays in the string"
+COMMENT: another case test
+display x

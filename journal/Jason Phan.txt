@@ -1,0 +1,6 @@
+Worked on designing array structure, formalize new language rules and grammar. Added array specific tokens to the lexer and worked on the AST. Added test suites to verify array works. Fixed type checker's symbol table for a bug from the test suite. 
+
+Work distribution:
+Ziheng(Max) Zhou: 33%
+Shawn: 33%
+Jason: 33%

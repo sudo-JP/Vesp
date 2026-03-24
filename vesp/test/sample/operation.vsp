@@ -1,0 +1,3 @@
+set x to 2 * 3
+set b to 3
+display 10 % b

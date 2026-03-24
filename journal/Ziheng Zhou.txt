@@ -1,0 +1,6 @@
+I added the array type extension to the entire pipeline in my own branch, then Jason reviewed my work and merged my branch to the main branch, Jason made tests as well. Shawn did the documentation PDF and also contributed to the type extension.
+
+work distribution:
+Ziheng Zhou: 33%
+Shawn Le: 33%
+Jason Phan: 34%
