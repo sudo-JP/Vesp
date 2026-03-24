@@ -1,4 +1,4 @@
-from .ir import IRAssign, IRConst, IRInstruction, IROperand, IRProgram, IRBinOp, IRTemp, IRUnaryOp, IRVar, Operand
+from .ir import IRArrayAlloc, IRArrayLoad, IRArrayStore, IRAssign, IRCall, IRConst, IRIfFalseGoto, IRIfGoto, IRInstruction, IROperand, IRProgram, IRBinOp, IRReturn, IRTemp, IRUnaryOp, IRVar, Operand
 from typing import cast
 
 COMPARISON_OPS = {">", ">=", "<", "<=", "is", "is not"}
@@ -23,7 +23,49 @@ class Optimizer:
     def optimize(self, program: IRProgram) -> IRProgram:
         program = self.constant_fold(program)
         program = self.constant_propagation(program)
+        program = self.dead_code_elimination(program)
         return program
+
+    def _collect_reads(self, instructions: list[IRInstruction]) -> set[str]:
+        reads = set()
+        def add(operand):
+            if isinstance(operand, (IRVar, IRTemp)):
+                reads.add(operand.name)
+        for instr in instructions:
+            if isinstance(instr, IRBinOp):
+                add(instr.left); add(instr.right)
+            elif isinstance(instr, (IRAssign, IRUnaryOp)):
+                add(instr.value)
+            elif isinstance(instr, IRReturn) and instr.value:
+                add(instr.value)
+            elif isinstance(instr, IRCall):
+                for arg in instr.args: add(arg)
+            elif isinstance(instr, IRArrayAlloc):
+                add(instr.size)
+            elif isinstance(instr, IRArrayLoad):
+                add(instr.array); add(instr.index)
+            elif isinstance(instr, IRArrayStore):
+                add(instr.array); add(instr.index); add(instr.value)
+            elif isinstance(instr, (IRIfFalseGoto, IRIfGoto)):
+                add(instr.cond)
+        return reads
+
+    def dead_code_elimination(self, program: IRProgram) -> IRProgram:
+        def dce(body: list[IRInstruction]) -> list[IRInstruction]:
+            reads = self._collect_reads(body)
+            result = []
+            for instr in body:
+                if isinstance(instr, (IRAssign, IRBinOp, IRUnaryOp, IRArrayLoad)):
+                    if instr.target.name not in reads:
+                        continue
+                result.append(instr)
+            return result
+
+        program.top_level = dce(program.top_level)
+        for fn in program.functions:
+            fn.body = dce(fn.body)
+        return program
+
 
     """
     Precondition: The program has already constant folded
