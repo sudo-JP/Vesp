@@ -905,6 +905,198 @@ class TestComplexPrograms:
 
 
 # ======================================================================
+# OPTIMIZATION-SPECIFIC TESTS
+# ======================================================================
+
+
+class TestAlgebraicSimplification:
+    """Verify identity/zero patterns are simplified without breaking output."""
+
+    def test_add_zero_right(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return x + 0
+            display f(42)
+        """)
+        assert _compile_and_run(src) == "42"
+
+    def test_add_zero_left(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return 0 + x
+            display f(7)
+        """)
+        assert _compile_and_run(src) == "7"
+
+    def test_subtract_zero(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return x - 0
+            display f(99)
+        """)
+        assert _compile_and_run(src) == "99"
+
+    def test_multiply_by_one_right(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return x * 1
+            display f(13)
+        """)
+        assert _compile_and_run(src) == "13"
+
+    def test_multiply_by_one_left(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return 1 * x
+            display f(13)
+        """)
+        assert _compile_and_run(src) == "13"
+
+    def test_multiply_by_zero_right(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return x * 0
+            display f(999)
+        """)
+        assert _compile_and_run(src) == "0"
+
+    def test_multiply_by_zero_left(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return 0 * x
+            display f(999)
+        """)
+        assert _compile_and_run(src) == "0"
+
+    def test_divide_by_one(self):
+        src = textwrap.dedent("""\
+            Function f take(x: int) return int
+                return x / 1
+            display f(50)
+        """)
+        assert _compile_and_run(src) == "50"
+
+    def test_float_add_zero(self):
+        src = textwrap.dedent("""\
+            Function f take(x: float) return float
+                return x + 0.0
+            display f(3.14)
+        """)
+        out = _compile_and_run(src)
+        assert out.startswith("3.14")
+
+    def test_combined_identities(self):
+        src = textwrap.dedent("""\
+            Function calc take(a: int, b: int) return int
+                set x to a + 0
+                set y to 1 * b
+                set z to x * 1
+                return z + y
+            display calc(10, 20)
+        """)
+        assert _compile_and_run(src) == "30"
+
+
+class TestStrengthReduction:
+    """Verify x * 2 is compiled correctly (reduced to x + x internally)."""
+
+    def test_multiply_by_two_right(self):
+        src = textwrap.dedent("""\
+            Function dbl take(x: int) return int
+                return x * 2
+            display dbl(21)
+        """)
+        assert _compile_and_run(src) == "42"
+
+    def test_multiply_by_two_left(self):
+        src = textwrap.dedent("""\
+            Function dbl take(x: int) return int
+                return 2 * x
+            display dbl(15)
+        """)
+        assert _compile_and_run(src) == "30"
+
+    def test_strength_reduction_in_loop(self):
+        src = textwrap.dedent("""\
+            set i to 1
+            while i <= 5 do
+                display i * 2
+                set i to i + 1
+        """)
+        assert _compile_and_run(src) == "2\n4\n6\n8\n10"
+
+
+class TestDeadBranchElimination:
+    """Verify constant-condition branches are pruned correctly."""
+
+    def test_if_true_taken(self):
+        src = textwrap.dedent("""\
+            if true then
+                display "yes"
+        """)
+        assert _compile_and_run(src) == "yes"
+
+    def test_if_false_skipped(self):
+        src = textwrap.dedent("""\
+            if false then
+                display "no"
+            display "done"
+        """)
+        assert _compile_and_run(src) == "done"
+
+    def test_if_true_else_dead(self):
+        src = textwrap.dedent("""\
+            if true then
+                display "alive"
+            else
+                display "dead"
+        """)
+        assert _compile_and_run(src) == "alive"
+
+    def test_if_false_else_taken(self):
+        src = textwrap.dedent("""\
+            if false then
+                display "dead"
+            else
+                display "alive"
+        """)
+        assert _compile_and_run(src) == "alive"
+
+    def test_nested_constant_branches(self):
+        src = textwrap.dedent("""\
+            if true then
+                if false then
+                    display "inner dead"
+                else
+                    display "inner alive"
+            else
+                display "outer dead"
+        """)
+        assert _compile_and_run(src) == "inner alive"
+
+    def test_dead_branch_with_computation(self):
+        src = textwrap.dedent("""\
+            set x to 10
+            if false then
+                set x to 999
+            display x
+        """)
+        assert _compile_and_run(src) == "10"
+
+    def test_constant_condition_while(self):
+        src = textwrap.dedent("""\
+            set count to 0
+            set running to true
+            while running do
+                set count to count + 1
+                if count is 5 then
+                    set running to false
+            display count
+        """)
+        assert _compile_and_run(src) == "5"
+
+
+# ======================================================================
 # INVALID INPUTS — should raise errors during compilation
 # ======================================================================
 

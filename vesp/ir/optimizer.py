@@ -53,9 +53,108 @@ class Optimizer:
     def optimize(self, program: IRProgram) -> IRProgram:
         program = self.constant_fold(program)
         program = self.constant_propagation(program)
-        program = self.constant_fold(program)  # fold newly exposed constants
+        program = self.constant_fold(program)
+        program = self.algebraic_simplify(program)
+        program = self.dead_branch_elimination(program)
         program = self.dead_code_elimination(program)
         return program
+
+    # ── algebraic simplification + strength reduction ──────────────
+
+    def _try_simplify(self, instr: IRInstruction) -> IRInstruction:
+        if not isinstance(instr, IRBinOp):
+            return instr
+
+        left_const = isinstance(instr.left, IRConst)
+        right_const = isinstance(instr.right, IRConst)
+
+        if left_const and right_const:
+            return instr
+        if not left_const and not right_const:
+            return instr
+
+        op = instr.op
+
+        if right_const:
+            rv = instr.right.value
+            rt = instr.right.type
+
+            if op in ("+", "-") and rt in ("int", "float") and rv == 0:
+                return IRAssign(instr.target, instr.left, coord=instr.coord)
+            if op == "*" and rt in ("int", "float") and rv == 1:
+                return IRAssign(instr.target, instr.left, coord=instr.coord)
+            if op == "*" and rt in ("int", "float") and rv == 0:
+                return IRAssign(instr.target, IRConst(type=rt, value=0), coord=instr.coord)
+            if op == "/" and rt in ("int", "float") and rv == 1:
+                return IRAssign(instr.target, instr.left, coord=instr.coord)
+            if op == "*" and rt == "int" and rv == 2:
+                return IRBinOp(target=instr.target, op="+",
+                               left=instr.left, right=instr.left, coord=instr.coord)
+
+        if left_const:
+            lv = instr.left.value
+            lt = instr.left.type
+
+            if op == "+" and lt in ("int", "float") and lv == 0:
+                return IRAssign(instr.target, instr.right, coord=instr.coord)
+            if op == "*" and lt in ("int", "float") and lv == 1:
+                return IRAssign(instr.target, instr.right, coord=instr.coord)
+            if op == "*" and lt in ("int", "float") and lv == 0:
+                return IRAssign(instr.target, IRConst(type=lt, value=0), coord=instr.coord)
+            if op == "*" and lt == "int" and lv == 2:
+                return IRBinOp(target=instr.target, op="+",
+                               left=instr.right, right=instr.right, coord=instr.coord)
+
+        return instr
+
+    def algebraic_simplify(self, program: IRProgram) -> IRProgram:
+        program.top_level = [self._try_simplify(i) for i in program.top_level]
+        for fn in program.functions:
+            fn.body = [self._try_simplify(i) for i in fn.body]
+        return program
+
+    # ── dead branch elimination ──────────────────────────────────
+
+    def dead_branch_elimination(self, program: IRProgram) -> IRProgram:
+        program.top_level = self._eliminate_dead_branches(program.top_level)
+        for fn in program.functions:
+            fn.body = self._eliminate_dead_branches(fn.body)
+        return program
+
+    def _eliminate_dead_branches(self, body: list[IRInstruction]) -> list[IRInstruction]:
+        result: list[IRInstruction] = []
+
+        for instr in body:
+            if isinstance(instr, IRIfFalseGoto) and isinstance(instr.cond, IRConst):
+                if _vesp_bool(instr.cond.value):
+                    continue
+                else:
+                    result.append(IRGoto(instr.label))
+                    continue
+
+            if isinstance(instr, IRIfGoto) and isinstance(instr.cond, IRConst):
+                if _vesp_bool(instr.cond.value):
+                    result.append(IRGoto(instr.label))
+                    continue
+                else:
+                    continue
+
+            result.append(instr)
+
+        cleaned: list[IRInstruction] = []
+        skip = False
+        for instr in result:
+            if isinstance(instr, IRLabel):
+                skip = False
+            if skip:
+                continue
+            cleaned.append(instr)
+            if isinstance(instr, (IRGoto, IRReturn)):
+                skip = True
+
+        return cleaned
+
+    # ── helpers ───────────────────────────────────────────────────
 
     def _collect_reads(self, instructions: list[IRInstruction]) -> set[str]:
         reads = set()
