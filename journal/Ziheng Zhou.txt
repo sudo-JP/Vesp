@@ -1,0 +1,6 @@
+Jason did the optimizations for Constant Folding, Constant Propagation, and Dead Code Elimination. I refined his work and made the initial version of the PDF report. Shawn later edited the report and came up with more tests cases.
+
+work distribution:
+Ziheng Zhou: 33%
+Shawn Le: 33%
+Jason Phan: 33%
