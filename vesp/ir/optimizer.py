@@ -22,6 +22,16 @@ from typing import cast
 
 COMPARISON_OPS = {">", ">=", "<", "<=", "is", "is not"}
 LOGICAL_OPS = {"and", "or"}
+
+
+def _vesp_bool(val) -> bool:
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        return val.strip().lower() == "true"
+    return bool(val)
+
+
 _FOLD_MAP = {
     "+":      lambda a, b: a + b,
     "-":      lambda a, b: a - b,
@@ -34,8 +44,8 @@ _FOLD_MAP = {
     "<=":     lambda a, b: a <= b,
     "is":     lambda a, b: a == b,
     "is not": lambda a, b: a != b,
-    "and":    lambda a, b: a and b,
-    "or":     lambda a, b: a or b,
+    "and":    lambda a, b: _vesp_bool(a) and _vesp_bool(b),
+    "or":     lambda a, b: _vesp_bool(a) or _vesp_bool(b),
 }
 
 
@@ -227,8 +237,24 @@ class Optimizer:
             if isinstance(instr.left, IRConst) and isinstance(instr.right, IRConst):
                 if instr.op not in _FOLD_MAP:
                     return instr
-                value = _FOLD_MAP[instr.op](instr.left.value, instr.right.value)
-                result_type = "bool" if instr.op in COMPARISON_OPS | LOGICAL_OPS else instr.left.type
+                lv, rv = instr.left.value, instr.right.value
+                lt, rt = instr.left.type, instr.right.type
+                if instr.op == "+" and (lt == "str" or rt == "str"):
+                    lv, rv = str(lv), str(rv)
+                if instr.op in ("/", "%") and rv == 0:
+                    return instr
+                try:
+                    value = _FOLD_MAP[instr.op](lv, rv)
+                except Exception:
+                    return instr
+                if instr.op in COMPARISON_OPS | LOGICAL_OPS:
+                    result_type = "bool"
+                elif lt == "str" or rt == "str":
+                    result_type = "str"
+                elif lt == "float" or rt == "float":
+                    result_type = "float"
+                else:
+                    result_type = lt
                 return IRAssign(
                     instr.target,
                     IRConst(type=result_type, value=value),
@@ -247,7 +273,7 @@ class Optimizer:
                         coord=instr.coord,
                     )
                 elif instr.op == "not":
-                    negate = not bool(instr.value.value)
+                    negate = not _vesp_bool(instr.value.value)
                     return IRAssign(
                         instr.target,
                         IRConst(type="bool", value=negate),
