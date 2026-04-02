@@ -1,6 +1,6 @@
-Worked on designing array structure, formalize new language rules and grammar. Added array specific tokens to the lexer and worked on the AST. Added test suites to verify array works. Fixed type checker's symbol table for a bug from the test suite. 
+I worked on Constant Folding, Constant Propagation, and Dead Code Elimination. I wrote the core logic for these functions, helped set up optimizer class and assign certain optimization that still need to be worked on. 
 
-Work distribution:
-Ziheng(Max) Zhou: 33%
-Shawn: 33%
-Jason: 33%
+work distribution:
+Ziheng Zhou: 33%
+Shawn Le: 33%
+Jason Phan: 33%

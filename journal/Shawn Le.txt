@@ -1,6 +1,0 @@
-I worked on fixing the existing test cases to be compatible with the type checker and adding new array test cases. For type checking, I implemented implicit string coercion and implicit int-to-float promotion. I also fixed bugs and finalized the code for submission. In addition, I created and wrote the PDF report.
-
-work distribution:
-Ziheng Zhou: 34%
-Shawn Le: 33%
-Jason Phan: 33%

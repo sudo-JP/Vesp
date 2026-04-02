@@ -139,7 +139,7 @@ def main() -> None:
     c_code = generate_c(ir)
     out_path = path.with_suffix(".c")
     out_path.write_text(c_code)
-    exe_path = out_path.with_suffix("")  # remove .c → executable name
+    exe_path = out_path.with_suffix("")  
 
     # compile
     subprocess.run(
