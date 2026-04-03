@@ -80,4 +80,4 @@ reserved = {
 }
 
 tokens += list(reserved.values())
-tokens = list(set(tokens))
+tokens = sorted(set(tokens))

@@ -127,29 +127,29 @@ def main() -> None:
     if not path_arg:
         raise SystemExit("Usage: python -m vesp.main [-O] <path>")
 
-    path = Path(sys.argv[1])
-    src = path.read_text()
+    path = Path(path_arg)
+    src = path.read_text(encoding="utf-8")
     lex = VespLexer(); lex.build()
     p = VespParser(); p.build()
     ast = p.parser.parse(src, lexer=_PLYLexerAdapter(lex))
+    if ast is None:
+        raise SystemExit("Syntax error: parser returned None")
     ir = lower_to_ir(ast)
     if optimize:
         ir = Optimizer().optimize(ir)
-    print(ir)
+    check_types(ir)
     c_code = generate_c(ir)
     out_path = path.with_suffix(".c")
-    out_path.write_text(c_code)
-    exe_path = out_path.with_suffix("")  
+    out_path.write_text(c_code, encoding="utf-8")
+    exe_path = out_path.with_suffix(".exe")
 
-    # compile
     subprocess.run(
-        ["gcc", str(out_path), "-o", str(exe_path)],
+        ["gcc", str(out_path), "-o", str(exe_path), "-lm"],
         check=True
     )
 
-    # run
     subprocess.run(
-        ['./' + str(exe_path)],
+        [str(exe_path)],
         check=True
     )
 
