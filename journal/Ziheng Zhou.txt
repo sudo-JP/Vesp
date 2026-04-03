@@ -1,4 +1,4 @@
-Jason did the optimizations for Constant Folding, Constant Propagation, and Dead Code Elimination. I refined his work and made the initial version of the PDF report. Shawn later edited the report and came up with more tests cases.
+Jason did the optimizations for Constant Folding, Constant Propagation, and Dead Code Elimination. I refined his work and made the initial version of the PDF report. Shawn later edited the report and came up with more tests cases, worked on more optimizations and AI chatbot. 
 
 work distribution:
 Ziheng Zhou: 33%
